@@ -49,7 +49,7 @@ FraudLens is a real-time credit card fraud detection platform built using Databr
 
 ## Data Pipelines
 
-All data processing follows the **Medallion Architecture** — Bronze (Raw), Silver (Cleaned and Standardized), and Gold (Business-Ready) — within the `finguard` Unity Catalog.
+All data processing follows the **Medallion Architecture** — Bronze (Raw), Silver (Cleaned and Standardized), and Gold (Business-Ready) — within the `FraudLens` Unity Catalog.
 
 ### i) Source → Bronze Ingestion
 
@@ -75,9 +75,9 @@ The Bronze layer stores raw data from each source with minimal transformation. T
 
 | Bronze Table | Source | Ingestion Method |
 |---|---|---|
-| `finguard.bronze.transactions` | Confluent Kafka | Spark Structured Streaming |
-| `finguard.bronze.fraud_watchlist` | JSON files (Volume) | Auto Loader |
-| `finguard.bronze.customers` | Neon PostgreSQL | Lakeflow Connect (Batch/Incremental) |
+| `FraudLens.bronze.transactions` | Confluent Kafka | Spark Structured Streaming |
+| `FraudLens.bronze.fraud_watchlist` | JSON files (Volume) | Auto Loader |
+| `FraudLens.bronze.customers` | Neon PostgreSQL | Lakeflow Connect (Batch/Incremental) |
 
 ### ii) Bronze → Silver Ingestion
 
@@ -92,9 +92,9 @@ In Lakeflow Spark Declarative Pipelines (SDP), data quality rules are defined us
 
 | Silver Table | Source (Bronze) | Key Transformations | Data Quality Checks |
 |---|---|---|---|
-| `finguard.silver.transactions` | `finguard.bronze.transactions` | Parse Kafka `value` JSON into individual typed columns using a predefined schema. Rename Kafka metadata columns to `kafka_topic`, `kafka_partition`, `kafka_offset`, and `kafka_timestamp`. Add `bronze_ingestion_timestamp` and `silver_ingestion_timestamp`. | `valid_transaction_id` → Not null (drop)<br/>`valid_customer_id` → Not null (drop)<br/>`valid_card_number` → Not null (drop)<br/>`valid_merchant_id` → Not null (drop)<br/>`valid_amount` → `amount > 0` (warn only) |
-| `finguard.silver.fraud_watchlist` | `finguard.bronze.fraud_watchlist` | Convert key fields (`watchlist_id`, `entity_id`, `risk_level`, `action`) to uppercase. Convert `effective_from` from string to timestamp. Drop `_rescued_data`. Rename ingestion timestamps to Bronze and Silver ingestion timestamps. | Cleaning and standardization; no drop rules. |
-| `finguard.silver.customers` | `finguard.bronze.customers` | Retain all customer attributes. Convert `account_open_date` from string to date. Add `silver_ingestion_timestamp`. | `valid_customer_id` → Not null (drop) |
+| `FraudLens.silver.transactions` | `FraudLens.bronze.transactions` | Parse Kafka `value` JSON into individual typed columns using a predefined schema. Rename Kafka metadata columns to `kafka_topic`, `kafka_partition`, `kafka_offset`, and `kafka_timestamp`. Add `bronze_ingestion_timestamp` and `silver_ingestion_timestamp`. | `valid_transaction_id` → Not null (drop)<br/>`valid_customer_id` → Not null (drop)<br/>`valid_card_number` → Not null (drop)<br/>`valid_merchant_id` → Not null (drop)<br/>`valid_amount` → `amount > 0` (warn only) |
+| `FraudLens.silver.fraud_watchlist` | `FraudLens.bronze.fraud_watchlist` | Convert key fields (`watchlist_id`, `entity_id`, `risk_level`, `action`) to uppercase. Convert `effective_from` from string to timestamp. Drop `_rescued_data`. Rename ingestion timestamps to Bronze and Silver ingestion timestamps. | Cleaning and standardization; no drop rules. |
+| `FraudLens.silver.customers` | `FraudLens.bronze.customers` | Retain all customer attributes. Convert `account_open_date` from string to date. Add `silver_ingestion_timestamp`. | `valid_customer_id` → Not null (drop) |
 
 **Important:** Although customer data is initially loaded in batch through Lakeflow Connect, the Silver customer table is read as a streaming table so Databricks can handle incremental processing automatically.
 
@@ -104,7 +104,7 @@ The Gold layer contains business-ready tables used for fraud alerting and transa
 
 Four Gold tables are created:
 
-#### 1. `finguard.gold.high_value_transactions_alert`
+#### 1. `FraudLens.gold.high_value_transactions_alert`
 
 **Purpose:** Detects transactions that exceed a customer's configured transaction limit.
 
@@ -113,7 +113,7 @@ Four Gold tables are created:
 - Filters transactions where `amount > transaction_limit`.
 - Creates an alert record containing `alert_id`, `alert_type = HIGH_VALUE_TRANSACTION`, customer email, transaction amount, configured limit, merchant, location, and other relevant details.
 
-#### 2. `finguard.gold.fraud_card_alert`
+#### 2. `FraudLens.gold.fraud_card_alert`
 
 **Purpose:** Detects transactions made using cards present in the fraud watchlist.
 
@@ -123,7 +123,7 @@ Four Gold tables are created:
 - Performs a left join with customer data to retrieve the customer's email.
 - Creates an alert containing `alert_type = FRAUD_WATCHLIST_MATCH`, risk level, reason, and relevant transaction and watchlist details.
 
-#### 3. `finguard.gold.transaction_count_by_minute`
+#### 3. `FraudLens.gold.transaction_count_by_minute`
 
 **Purpose:** Counts the number of transactions received in every one-minute window.
 
@@ -132,7 +132,7 @@ Four Gold tables are created:
 - Calculates the transaction count for each window.
 - Outputs `window_start`, `window_end`, and `transaction_count`.
 
-#### 4. `finguard.gold.transaction_count_by_minute_sliding_window`
+#### 4. `FraudLens.gold.transaction_count_by_minute_sliding_window`
 
 **Purpose:** Tracks transaction counts over a rolling five-minute window, updated every minute.
 
@@ -155,7 +155,7 @@ Two types of email alerts are configured:
 
 #### Alert 1 — High-Value Transaction Alert
 
-- **Reads from:** `finguard.gold.high_value_transactions_alert`
+- **Reads from:** `FraudLens.gold.high_value_transactions_alert`
 - **Triggers when:** A transaction amount exceeds the customer's configured `transaction_limit`.
 - **Email content:** A formatted HTML email containing:
   - Transaction ID
@@ -166,7 +166,7 @@ Two types of email alerts are configured:
 
 #### Alert 2 — Fraud Card Alert
 
-- **Reads from:** `finguard.gold.fraud_card_alert`
+- **Reads from:** `FraudLens.gold.fraud_card_alert`
 - **Triggers when:** A transaction is made using a card that matches an entry in the fraud watchlist.
 - **Email content:** A detailed, high-priority HTML email containing:
   - Risk level and watchlist type
