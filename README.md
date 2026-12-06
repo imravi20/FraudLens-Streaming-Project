@@ -180,5 +180,5 @@ Two types of email alerts are configured:
 
 <img width="944" height="971" alt="image" src="https://github.com/user-attachments/assets/72e84e43-e8db-493c-a6fc-a340d02e3899" />
 
-### Fraud Monitoring Dashboard
+## Fraud Monitoring Dashboard
 A Databricks dashboard provides near-real-time visibility into transaction activities and fraud alerts. The dashboard is built using Silver and Gold tables and is configured to refresh automatically every 1 minute for continuous monitoring.
