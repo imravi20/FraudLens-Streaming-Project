@@ -141,6 +141,9 @@ Four Gold tables are created:
 - Groups Silver transactions based on the sliding window.
 - Outputs `window_start`, `window_end`, and `transaction_count`.
 
+  <img width="2155" height="1237" alt="image" src="https://github.com/user-attachments/assets/9a4ab1f6-1774-47e2-b914-36ef784ae5f8" />
+
+
 ### iv) Sending Real-Time Email Alerts
 
 Whenever a new record is added to either Gold alert table, an email notification is automatically sent to the affected customer.
